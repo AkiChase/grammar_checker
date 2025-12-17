@@ -1,0 +1,11 @@
+[project]
+name = "grammar-checker"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "json-repair>=0.54.3",
+    "loguru>=0.7.3",
+    "openai>=2.13.0",
+]
