@@ -22,6 +22,15 @@ Below is text from an academic paper:
     return LLM.chat(prompt)
 
 
+def translate_texts_by_llm(text: str):
+    prompt = f"""
+请将给出的latex段落翻译成中文，请遵循原意逐词翻译，对于latex代码、表格、图片内容无需保留在翻译结果中
+---
+{text}
+"""
+    return LLM.chat(prompt)
+
+
 def load_json(file_path: str):
     with open(file_path, "r") as f:
         return json.load(f)
@@ -69,7 +78,7 @@ def save_section_result(
     return output_file
 
 
-def init():
+def init(text_model=None):
     logger.remove()
     logger.add(
         sys.stdout,
@@ -83,19 +92,17 @@ def init():
         api_key=llm_config["api_key"],
         base_url=llm_config["base_url"],
         temperature=0.0,
-        text_model=llm_config["text_model"],
-        format_model=llm_config["format_model"],
+        text_model=text_model if text_model else llm_config["text_model"],
     )
 
 
-def main():
-    LLM.log_flag = False
-    project_name = "LTGDroid" # input 目录下的文件名
+def handle_project(project_name: str, handler=None):
+    if handler is None:
+        handler = check_texts_by_llm
 
-    init()
     root = Path("./input/") / project_name
     output_dir = Path("./output/") / project_name
-    
+
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -105,13 +112,24 @@ def main():
         out: list[tuple[str, str]] = []
         blocks = section.spilt_content_block(1000)
         for j, block in enumerate(blocks):
-            logger.info(f"[{i+1}/{len(project.sections)}][{j+1}/{len(blocks)}] Checking block...")
-            out.append((block, check_texts_by_llm(block)))
+            logger.info(f"[{i+1}/{len(project.sections)}][{j+1}/{len(blocks)}] Handling block...")
+            out.append((block, handler(block)))
 
         logger.success(
             f"[{i+1}/{len(project.sections)}][{j+1}/{len(blocks)}] Saved section result: {save_section_result(project.document, section, output_dir, out, i)}"
         )
         LLM.print_token_usage()
+
+
+def main():
+    init()
+    LLM.log_flag = False
+
+    project_name = "LTGDroid_TSE"  # input 目录下的文件名
+    handler = check_texts_by_llm
+    # handler = translate_texts_by_llm
+
+    handle_project(project_name, handler)
 
 
 if __name__ == "__main__":

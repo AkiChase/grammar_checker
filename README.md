@@ -26,7 +26,6 @@
    - `api_key`: 设置API密钥
    - `base_url`: 设置API的基础URL
    - `text_model`: 设置用于语法检查的模型
-   - `format_model`: 设置用于格式化的模型（暂未使用）
 
 ### 2. 项目设置
 
